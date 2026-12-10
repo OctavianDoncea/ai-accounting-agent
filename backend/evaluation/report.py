@@ -8,7 +8,7 @@ from evaluation.metrics import InvoiceResult
 
 MEMORY_ARMS = ('memory-online', 'memory-seeded')
 
-def build_report(labels: list[dict], arm_results: dict[str, dict[str, InvoiceResult]]) -> dict:
+def build_report(labels: list[dict], arm_results: dict[str, dict[str, InvoiceResult]], meta: dict) -> dict:
     scores = {arm: m.score_all(labels, res) for arm, res in arm_results.items()}
     history_vendors = {normalize_vendor(l['vendor']) for l in labels if l['split'] == 'history'}
     report = {
