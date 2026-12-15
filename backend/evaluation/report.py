@@ -14,6 +14,7 @@ def build_report(labels: list[dict], arm_results: dict[str, dict[str, InvoiceRes
     report = {
         'meta': {
             'dataset_hash': dataset_hash(labels),
+            **meta,
             'generated_at': datetime.now(timezone.utc).isoformat(timespec='seconds'),
             'n_invoices': len(labels),
             'n_eval_invoices': sum(1 for l in labels if l['split'] == 'eval'),
@@ -119,12 +120,12 @@ def render_markdown(report: dict) -> str:
 
     d = ref['decisions']
     k = d['counts']
-    L.append(f'## #. Decisions (`{ref_arms}`) - the numbers that matter')
+    L.append(f'## 3. Decisions  (`{ref_arms}`) - the numbers that matter')
     L.append('')
     L.append('A wrong invoice sent to review costs a minute. A wrong invoice **auto-posted** corrupts the books.')
     L.append('')
     L.append(_table(['', 'Correct', 'Wrong'], [
-        ['**Auto-posted**', k['posted_correct'], f"**k['posted_wrong']** <- silent errors"],
+        ['**Auto-posted**', k['posted_correct'], f"**{k['posted_wrong']}**  <- silent errors"],
         ['**Held for review / failed**', k['held_correct'], f"{k['held_wrong']} <- caught"]
     ]))
     L.append('')
@@ -153,16 +154,16 @@ def render_markdown(report: dict) -> str:
     L.append('')
 
     if 'baseline' in arms and any(a in arms for a in MEMORY_ARMS) and meta.get('n_eval_with_history', 0) > 0:
-        L.append(f"## 5. Vendor memory ablation (eval split, {meta['n_eval_invoices']}) invoices")
+        L.append(f"## 5. Vendor memory ablation  (eval split, {meta['n_eval_invoices']} invoices)")
         L.append('')
-        L.append('Same invoices, same model behaviour; the onl variable is vendor memory.')
+        L.append('Same invoices, same model behaviour; the only variable is vendor memory.')
         L.append('')
 
         cols = ['baseline'] + [a for a in MEMORY_ARMS if a in arms]
         rows_spec = [
             ('Line accuracy (all)', lambda s: s['classification']['line_accuracy']),
             ('Line accuracy (ambiguous)', lambda s: s['classification']['ambiguous_lines']),
-            ('Line accuracy (exception)', lambda s: s['classification']['exception_line']),
+            ('Line accuracy (exception)', lambda s: s['classification']['exception_lines']),
             ('Invoice fully correct (end to end)', lambda s: s['end_to_end']['invoice_correct']),
             ('Straight through rate', lambda s: s['decisions']['straight_through_rate']),
             ('Silent error rate (lower is better)', lambda s: s['decisions']['silent_error_rate']),
@@ -171,7 +172,7 @@ def render_markdown(report: dict) -> str:
 
         L.append(_table(['Metric'] + cols, [[name] + [pct(get(arms[a]['eval'])) for a in cols] for name, get in rows_spec]))
         L.append('')
-        L.append(_table(['Paired line comaprison vs baseline'] + [a for a in cols [1:]], [
+        L.append(_table(['Paired line comparison vs baseline'] + [a for a in cols[1:]], [
             ['Lines compared'] + [report['comparisons'][a]['lines_compared'] for a in cols [1:]],
             ['Fixed (wrong -> right)'] + [report['comparisons'][a]['fixed'] for a in cols [1:]],
             ['Regressed (right -> wrong)'] + [report['comparisons'][a]['regressed'] for a in cols [1:]],
@@ -206,7 +207,7 @@ def render_markdown(report: dict) -> str:
         'n/a' if v['recall'] is None else f"{v['recall']:.2f}",
         'n/a' if v['f1'] is None else f"{v['f1']:.2f}",
         f"{v['tp']}/{v['fn']}"]
-        for acct, v in ref['per_acccount'].items()
+        for acct, v in ref['per_account'].items()
     ]))
     L.append('')
 

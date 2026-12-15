@@ -116,7 +116,7 @@ def score_extraction(label: dict, result: InvoiceResult) -> dict[str, bool]:
         'subtotal': _close(result.subtotal, Decimal(label['subtotal'])),
         'tax': _close(result.tax, Decimal(label['tax'])),
         'total': _close(result.total, Decimal(label['total'])),
-        'lines_items': all(m is not None for _, m in pairs) and len(result.lines) == len(label['lines'])
+        'line_items': all(m is not None for _, m in pairs) and len(result.lines) == len(label['lines'])
     }
 
 def score_invoice(label: dict, result: InvoiceResult) -> InvoiceScore:
@@ -173,7 +173,7 @@ def per_account(scores: list[InvoiceScore]) -> dict:
     for s in scores:
         for o in s.lines:
             if o.correct:
-                tp[o.correct] += 1
+                tp[o.expected] += 1
             else:
                 fn[o.expected] += 1
                 if o.predicted is not None:
@@ -209,7 +209,7 @@ def calibration(scores: list[InvoiceScore], edges: list[float] = CALIBRATION_EDG
             buckets.append({'range': [lo, min(hi, 1.0)], 'n': 0, 'mean_confidence': None, 'accuracy': None})
             continue
 
-        acc = sum(1 for o in inb if o.raw_confidence == o.expected) / len(inb)
+        acc = sum(1 for o in inb if o.raw_predicted == o.expected) / len(inb)
         conf = sum(o.raw_confidence for o in inb) / len(inb)
         gap_total += len(inb) * abs(acc - conf)
         buckets.append({'range': [lo, min(hi, 1.0)], 'n': len(inb), 'mean_confidence': conf, 'accuracy': acc})
