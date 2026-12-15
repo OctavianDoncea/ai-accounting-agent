@@ -57,15 +57,15 @@ def _fmt_date(d: date, style: str) -> str:
     if style == 'iso':
         return d.isoformat()
     if style == 'long':
-        return f'{MONTHS[d.month - 1]} {d.day} {d.year}'
-    
-    return f'{d.day} {MONTHS[d.month - 1]} {d.year}'
+        return f'{MONTHS[d.month - 1]} {d.day}, {d.year}'
+
+    return f'{d.day} {MONTHS[d.month - 1][:3]} {d.year}'
 
 def _fmt_money(x: Decimal, style: str) -> str:
     if style == 'usd':
-        return f'${x:.2f}'
+        return f'${x:,.2f}'
 
-    return f'{x:.2f} USD'
+    return f'{x:,.2f} USD'
 
 def _q(x: float | Decimal) -> Decimal:
     return Decimal(str(x)).quantize(Decimal('0.01'))
@@ -73,7 +73,7 @@ def _q(x: float | Decimal) -> Decimal:
 def build_labels(seed: int = SEED) -> list[dict]:
     rng = random.Random(seed)
     labels: list[dict] = []
-    base = date(2026, 1, 1)
+    base = date(2025, 1, 10)
 
     for v_idx, (vendor, prefix, account, dstyle, mstyle, tax_rate, clear, ambiguous, exception) in enumerate(VENDORS):
         for n in range(4):
@@ -102,7 +102,7 @@ def build_labels(seed: int = SEED) -> list[dict]:
             for desc, rng_ in clear:
                 add_line(desc, rng_, account)
             
-            add_line(ambiguous[n & len(ambiguous)], (150, 700), account, ambiguous_flag=True)
+            add_line(ambiguous[n % len(ambiguous)], (150, 700), account, ambiguous_flag=True)
             
             if exception and n >= 2:
                 add_line(exception[0], (200, 600), exception[1], exception_flag=True)
@@ -135,29 +135,29 @@ def _render_pdf(label: dict, path: Path) -> None:
 
     def line(text, size=11, x=60, gap=18):
         nonlocal y
-        c.setFront('Helvetica', size)
+        c.setFont('Helvetica', size)
         c.drawString(x, y, text)
         y -= gap
 
     line(label['vendor'], 16, gap=24)
     line('123 Example Street, Springfield', 9, gap=26)
-    line('INVOICE', 9, gap=24)
+    line('INVOICE', 14, gap=24)
     line(f"Invoice Number: {label['invoice_number']}")
     line(f'Invoice Date: {_fmt_date(d, ds)}')
     line(f'Due Date: {_fmt_date(d + timedelta(days=30), ds)}', gap=26)
-    line('Bill To: Acme Test Corp, 500 MArket Street', gap=30)
-    line('Description                      Quantity  Unit Price     Amount', 10, gap=20)
+    line('Bill To: Acme Test Corp, 500 Market Street', gap=30)
+    line('Description                         Qty    Unit Price       Amount', 10, gap=20)
 
     for l in label['lines']:
         row = (f"{l['description']:<36}{l['quantity']:<7}"
-               f"{_fmt_money(Decimal(l['unit_price']), ms):>16}{_fmt_money(Decimal(l['amount']), ms)}")
+               f"{_fmt_money(Decimal(l['unit_price']), ms):<16}{_fmt_money(Decimal(l['amount']), ms)}")
         line(row, 10)
 
     y -= 12
-    line(f'Subtotal: {_fmt_money(Decimal(label['subtotal']), ms)}', x=330)
+    line(f"Subtotal: {_fmt_money(Decimal(label['subtotal']), ms)}", x=330)
     pct = int(Decimal(label['tax_rate']) * 100)
-    line(f'Tax ({pct}%): {_fmt_money(Decimal(label['tax']), ms)}', x=330)
-    line(f'Total: {_fmt_money(Decimal(label['total']), ms)}', 12, x=330, gap=30)
+    line(f"Tax ({pct}%): {_fmt_money(Decimal(label['tax']), ms)}", x=330)
+    line(f"Total: {_fmt_money(Decimal(label['total']), ms)}", 12, x=330, gap=30)
     line('Payment terms: Net 30. Thank you for your business.', 9)
     c.showPage()
     c.save()

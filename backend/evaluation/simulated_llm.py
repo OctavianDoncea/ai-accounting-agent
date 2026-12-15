@@ -13,14 +13,14 @@ class SimulatedLLM:
         self,
         labels: list[dict],
         seed: int = 0,
-        extracted_error_rate: float = 0.10,
+        extract_error_rate: float = 0.10,
         clear_accuracy: float = 0.95,
         ambiguous_accuracy: float = 0.50,
         exception_accuracy: float = 0.85
     ):
         self.labels = labels
         self.seed = seed
-        self.extracted_error_rate = extracted_error_rate
+        self.extract_error_rate = extract_error_rate
         self.clear_accuracy = clear_accuracy
         self.ambiguous_accuracy = ambiguous_accuracy
         self.exception_accuracy = exception_accuracy
@@ -57,7 +57,7 @@ class SimulatedLLM:
         date = label['invoice_date']
         lines = [dict(description=l['description'], quantity=l['quantity'], unit_price=float(l['unit_price']), amount=float(l['amount'])) for l in label['lines']]
 
-        if self._u('extract-fails', key) < self.extracted_error_rate:
+        if self._u('extract-fails', key) < self.extract_error_rate:
             kind = ['total', 'vendor', 'drop_lines', 'date'][int(self._u('extract-kind', key) * 4)]
 
             if kind == 'total':
