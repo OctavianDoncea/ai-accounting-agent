@@ -90,7 +90,7 @@ def main(argv: list[str] | None = None) -> int:
     (args.out_dir / f'{stamp}.json').write_text(json.dumps(report, indent=2))
     (args.out_dir / f'{stamp}.md').write_text(md)
     print(md)
-    print(f'\nSaved {args.out_dir / (stamp + '.md')} and .json', file=sys.stderr)
+    print(f"\nSaved {args.out_dir / (stamp + '.md')} and .json", file=sys.stderr)
     return 0
 
 

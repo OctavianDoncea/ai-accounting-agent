@@ -25,8 +25,8 @@ ARMS = ('baseline', 'memory-online', 'memory-seeded')
 def simulated_llm(labels: list[dict], seed: int = 0, **sim_kwargs):
     sim = SimulatedLLM(labels, seed=seed, **sim_kwargs)
     factory = lambda *a, **k: sim
-    with patch('app.agents.extraction_agent.OllamaClient', new=factory), \
-         patch('app.agents.classification_agent.OllamaClient', new=factory):
+    with patch('app.agents.extraction_agent.create_llm_client', new=factory), \
+         patch('app.agents.classification_agent.create_llm_client', new=factory):
         yield sim
 
 @contextmanager
@@ -101,7 +101,7 @@ def _read_result(file: str, invoice_id: uuid.UUID) -> InvoiceResult:
             subtotal=_dec(inv.subtotal), tax=_dec(inv.tax), total=_dec(inv.total), lines=lines, memory_overrides=overrides, error=inv.error_message
         )
 
-def _process_one(label: dict, user_id: uuid.UUID, pdf_dir: Path, arm: str) -> InvoiceResult:
+def _process_one(label: dict, user_id: uuid.UUID, pdf_dir: Path) -> InvoiceResult:
     with SessionLocal() as db:
         inv = Invoice(id=uuid.uuid4(), filename=label['file'], file_path=str(pdf_dir / label['file']), status=InvoiceStatus.PENDING, user_id=user_id)
         db.add(inv)
