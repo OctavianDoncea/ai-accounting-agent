@@ -3,6 +3,7 @@
 import io
 import logging
 import os
+import shutil
 import cv2
 import numpy as np
 import pytesseract
@@ -25,6 +26,21 @@ PDF_EXTENSIONS = {'.pdf'}
 MIN_EMBEDDED_TEXT_CHARS = 100
 MAX_IMAGE_DIMENSION = 3500 # Tesseract can't handle well and fast images larger than this
 TESSERACT_LANG = os.environ.get('TESSERACT_LANG', 'eng')
+
+def _configure_tesseract() -> None:
+    """Use a default Windows install when tesseract is not on PATH."""
+    if shutil.which('tesseract'):
+        return
+    for directory in (
+        os.path.join(os.environ.get('ProgramFiles', r'C:\Program Files'), 'Tesseract-OCR'),
+        os.path.join(os.environ.get('ProgramFiles(x86)', r'C:\Program Files (x86)'), 'Tesseract-OCR'),
+    ):
+        exe = os.path.join(directory, 'tesseract.exe')
+        if os.path.isfile(exe):
+            pytesseract.pytesseract.tesseract_cmd = exe
+            return
+
+_configure_tesseract()
 
 class OCRError(Exception):
     """Raised when a file cannot be processed into text."""
