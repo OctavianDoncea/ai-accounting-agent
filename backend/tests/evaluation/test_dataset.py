@@ -93,7 +93,7 @@ class TestFiles:
             text, _method = extract_text(str(out / 'invoices' / l['file']))
             assert l['invoice_number'] in text, l['file']
             assert l['vendor'] in text, l['file']
-            assert f'{Decimal(l['total']):,.2f}' in text, l['file']
+            assert f"{Decimal(l['total']):,.2f}" in text, l['file']
 
     def test_load_labels_generates_when_missing(self, tmp_path):
         labels = load_labels(tmp_path / 'fresh')
