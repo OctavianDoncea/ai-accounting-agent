@@ -3,6 +3,7 @@ import uuid
 from sqlalchemy.orm import Session
 from app.agents.extraction_agent import ExtractionAgent
 from app.agents.classification_agent import ClassificationAgent
+from app.config import settings
 from app.services.vendor_memory_service import record_post, preffered_account
 from app.agents.validation_agents import validate_entry
 from app.database import SessionLocal
@@ -183,7 +184,11 @@ def _classify_and_post(db: Session, invoice: Invoice) -> None:
         _fail(db, invoice, f'Classification failed: {e}')
         return
 
-    remembered_code = preffered_account(db, invoice.user_id, invoice.vendor_name)
+    remembered_code = (
+        preffered_account(db, invoice.user_id, invoice.vendor_name)
+        if settings.vendor_memory_enabled
+        else None
+    )
     memory_applied = 0
 
     if remembered_code is not None:
@@ -197,7 +202,7 @@ def _classify_and_post(db: Session, invoice: Invoice) -> None:
                         c.confidence = max(c.confidence, CLASSIFICATION_POST_THRESHOLD)
                         memory_applied += 1
 
-                ctx['output_data'] = {'lines_overriden': memory_applied}
+                ctx['output_data'] = {'lines_overridden': memory_applied}
                 ctx['reasoning'] = (
                     f"Applied remembered account {remembered_code} for known vendor '{invoice.vendor_name}' to {memory_applied} low-confidence line(s)."
                     if memory_applied
@@ -253,7 +258,8 @@ def _classify_and_post(db: Session, invoice: Invoice) -> None:
         final_status = AgentLogStatus.SUCCESS
 
         try:
-            record_post(db, invoice, entry)
+            if settings.vendor_memory_enabled:
+                record_post(db, invoice, entry)
         except Exception:
             log.exception(f'vendor memory failed for invoice {invoice.id} (non-fatal)')
     else:

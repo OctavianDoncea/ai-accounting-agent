@@ -6,6 +6,7 @@ from app.models.invoice import Invoice, InvoiceStatus
 from app.models.journal_entry import JournalEntry, JournalEntryStatus, JournalEntryType
 from app.schemas.journal_entry import ClassificationResult, LineClassification, ValidationResult
 from app.schemas.review import LineOverride
+from app.config import settings
 from app.services.agent_logger import write_log
 from app.services.journal_entry_builder import build_journal_entry
 from app.services.vendor_memory_service import record_post
@@ -63,7 +64,7 @@ def submit_review(db: Session, invoice_id, overrides: list[LineOverride], tax_ac
     db.add_all([entry, invoice])
     db.commit()
 
-    if validation.is_valid:
+    if validation.is_valid and settings.vendor_memory_enabled:
         try:
             record_post(db, invoice, entry)
         except Exception:

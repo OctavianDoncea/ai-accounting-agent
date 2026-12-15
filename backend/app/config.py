@@ -32,6 +32,8 @@ class Settings(BaseSettings):
     jwt_secret: str = ''
     jwt_expire_hours: int = 24 * 7
 
+    vendor_memory_enabled: bool = True
+
     model_config = SettingsConfigDict(
         env_file='.env',
         case_sensitive=False,
