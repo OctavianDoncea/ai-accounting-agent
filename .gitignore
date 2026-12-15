@@ -27,4 +27,7 @@ uploads/
 *.log
 postgres_data/
 
+backend/evaluation/reports/
+backend/evaluation/dataset/
+
 docker-compose.override.yml
