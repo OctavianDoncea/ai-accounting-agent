@@ -89,7 +89,7 @@ def _money(value, where: str, problems: list[str], *, allow_negative: bool = Fal
         problems.append(f"{where}: '{value}' is not a finite number.")
         return None
     
-    if d < 0 and allow_negative:
+    if d < 0 and not allow_negative:
         problems.append(f"{where}: {d} is negative.")
         return None
 
@@ -117,7 +117,7 @@ def prepare_labels(raw, files_dir: Path, valid_accounts: set[str] | None = None)
         tag = f"'{file}'" if file else f"entry #{idx}"
         before = len(problems)
 
-        for key in sorted(k for k in item if k not in KNOWN_KEYS and not k.startstwith('_')):
+        for key in sorted(k for k in item if k not in KNOWN_KEYS and not k.startswith('_')):
             warnings.append(f"{tag}: unknown field '{key}' is ignored.")
         for key in REQUIRED:
             if key not in item:
@@ -150,7 +150,7 @@ def prepare_labels(raw, files_dir: Path, valid_accounts: set[str] | None = None)
 
         if 'invoice_date' in item:
             try:
-                invoice_date = date.fromisoformat(str(item['invoice_date']).strip().isoformat())
+                invoice_date = date.fromisoformat(str(item['invoice_date']).strip()).isoformat()
             except ValueError:
                 problems.append(f"{tag}: 'invoice_date' must be YYYY-MM-DD, got '{item['invoice_date']}'.")
 
@@ -170,7 +170,7 @@ def prepare_labels(raw, files_dir: Path, valid_accounts: set[str] | None = None)
                 if not isinstance(ln, dict):
                     problems.append(f'{where}: expected an object.')
                     continue
-                for key in sorted(k for k in ln if k not in KNOWN_KEYS and not k.startswith('_')):
+                for key in sorted(k for k in ln if k not in KNOWN_LINE_KEYS and not k.startswith('_')):
                     warnings.append(f"{where}: unknown field '{key}' is ignored.")
                 
                 desc = _text(ln.get('description'))
@@ -251,7 +251,7 @@ def prepare_labels(raw, files_dir: Path, valid_accounts: set[str] | None = None)
     if not any(l['split'] == 'eval' for l in labels):
         raise DatasetError(["No invoice is in the 'eval' split, so there is nothing to score."])
     if not any(l['split'] == 'history' for l in labels):
-        warnings.append('No history invoices: the vendor-memory comparison has nothing to learn from and will show no eefect.')
+        warnings.append('No history invoices: the vendor-memory comparison has nothing to learn from and will show no effect.')
 
     labels = mark_exceptions(labels)
     unlabelled = sorted(p.name for p in files_dir.iterdir() if p.is_file() and p.suffix.lower() in ALLOWED_EXTENSIONS and p.name not in seen_files)
